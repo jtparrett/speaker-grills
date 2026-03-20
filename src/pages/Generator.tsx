@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useCallback } from 'react';
+import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { generateGrill, type GrillConfig } from '../lib/grill';
 
 type Shape = GrillConfig['shape'];
@@ -16,6 +16,52 @@ const DEFAULT_CONFIG: GrillConfig = {
   spiral: -5,
   shape: 'oval',
 };
+
+function DimensionInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) setDraft(String(value));
+  }, [value, focused]);
+
+  const commit = () => {
+    const parsed = parseFloat(draft);
+    if (!isNaN(parsed) && parsed >= 10) {
+      onChange(Math.min(parsed, 500));
+    } else {
+      setDraft(String(value));
+    }
+  };
+
+  return (
+    <div className="dimension-input">
+      <label>{label}</label>
+      <input
+        type="text"
+        inputMode="numeric"
+        value={draft}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          commit();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit();
+        }}
+        onChange={(e) => setDraft(e.target.value)}
+      />
+    </div>
+  );
+}
 
 function SliderControl({
   label,
@@ -159,34 +205,17 @@ export default function Generator() {
         <div className="control-section">
           <div className="control-section-title">Dimensions</div>
           <div className="dimension-row">
-            <div className="dimension-input">
-              <label>Width</label>
-              <input
-                type="number"
-                min={10}
-                max={500}
-                value={config.width}
-                onChange={(e) =>
-                  update('width', Math.max(10, parseFloat(e.target.value) || 10))
-                }
-              />
-            </div>
+            <DimensionInput
+              label="Width"
+              value={config.width}
+              onChange={(v) => update('width', v)}
+            />
             <span className="dimension-x">&times;</span>
-            <div className="dimension-input">
-              <label>Height</label>
-              <input
-                type="number"
-                min={10}
-                max={500}
-                value={config.height}
-                onChange={(e) =>
-                  update(
-                    'height',
-                    Math.max(10, parseFloat(e.target.value) || 10),
-                  )
-                }
-              />
-            </div>
+            <DimensionInput
+              label="Height"
+              value={config.height}
+              onChange={(v) => update('height', v)}
+            />
             <span className="dimension-x">mm</span>
           </div>
         </div>
